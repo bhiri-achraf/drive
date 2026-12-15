@@ -1,0 +1,458 @@
+// Drive management - database schema (PostgreSQL)
+// Open it: https://dbdiagram.io/d  ->  paste this whole file in the left editor.
+
+Project drive {
+  database_type: 'PostgreSQL'
+  Note: '''
+    Files, folders, sharing, versions, drafts, activity feed and text extraction.
+    File bytes are NOT in the database: they live in object storage, see stored_object.
+  '''
+}
+
+// ---------------------------------------------------------------- enums
+
+Enum user_role {
+  USER
+  ADMIN
+}
+
+Enum item_type {
+  FOLDER
+  FILE
+}
+
+Enum access_role {
+  VIEWER [note: 'open, download']
+  COMMENTER [note: 'VIEWER + comment']
+  EDITOR [note: 'COMMENTER + upload, rename, move, draft, publish']
+}
+
+Enum invitation_status {
+  PENDING
+  ACCEPTED
+  DECLINED
+  REVOKED [note: 'cancelled by the person who invited']
+}
+
+Enum draft_status {
+  OPEN
+  PUBLISHED
+  DISCARDED
+}
+
+Enum activity_type {
+  ITEM_CREATED
+  ITEM_RENAMED
+  ITEM_MOVED
+  ITEM_TRASHED
+  ITEM_RESTORED
+  ITEM_DELETED
+  VERSION_ADDED
+  DRAFT_STARTED
+  DRAFT_PUBLISHED
+  DRAFT_DISCARDED
+  ACCESS_GRANTED
+  ACCESS_CHANGED
+  ACCESS_REVOKED
+  LINK_CREATED
+  LINK_REVOKED
+  COMMENT_ADDED
+  COMMENT_RESOLVED
+  TEXT_EXTRACTED
+  INVITATION_SENT
+  INVITATION_ACCEPTED
+  INVITATION_DECLINED
+}
+
+Enum extraction_engine {
+  PDFBOX [note: 'PDF that already contains text, runs locally']
+  TESSERACT [note: 'OCR for images and scanned PDF, runs locally']
+  GOOGLE_VISION [note: 'OCR, external paid service']
+  AWS_TEXTRACT [note: 'OCR, external paid service']
+}
+
+Enum extraction_status {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+// ---------------------------------------------------------------- accounts
+
+Table users [headercolor: #2563EB] {
+  id bigint [pk, increment]
+  email varchar(255) [not null, unique, note: 'stored in lowercase']
+  password_hash varchar(255) [not null]
+  full_name varchar(150) [not null]
+  avatar_url varchar(500)
+  role user_role [not null, default: 'USER']
+  active boolean [not null, default: true]
+  email_verified_at timestamptz
+  storage_quota_bytes bigint [not null, default: 5368709120, note: '5 GB']
+  storage_used_bytes bigint [not null, default: 0, note: 'updated in the same transaction as file_version']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz
+}
+
+Table refresh_token [headercolor: #2563EB] {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  token_hash varchar(64) [not null, unique, note: 'SHA-256, never the raw token']
+  expires_at timestamptz [not null]
+  revoked_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    user_id
+  }
+}
+
+// ---------------------------------------------------------------- files and folders
+
+Table item [headercolor: #059669] {
+  id bigint [pk, increment]
+  parent_id bigint [note: 'null = root of "My Drive"']
+  owner_id bigint [not null, note: 'same owner as the parent folder; the quota is charged to this user']
+  created_by bigint [not null, note: 'may differ from the owner inside a shared folder']
+  type item_type [not null]
+  name varchar(255) [not null]
+  current_version_id bigint [unique, note: 'null for a folder, or for a file that only has drafts']
+  trashed_at timestamptz [note: 'null = not in the trash']
+  trashed_by bigint
+  lock_version int [not null, default: 0, note: 'JPA @Version: detects two people editing at once']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz
+
+  indexes {
+    (parent_id, type, name, id) [name: 'idx_item_listing', note: 'paginated folder content']
+    (owner_id, trashed_at) [name: 'idx_item_owner_trash']
+  }
+
+  Note: '''
+    A folder and a file are the same table, so sharing, trash, stars, activity
+    and pagination are written once.
+
+    To write by hand in Flyway (DBML cannot express partial indexes):
+    - unique (parent_id, lower(name)) where trashed_at is null and parent_id is not null
+    - unique (owner_id, lower(name)) where trashed_at is null and parent_id is null
+    - check (type = 'FILE' or current_version_id is null)
+
+    To enforce in the service:
+    - the parent must be a FOLDER
+    - a folder cannot be moved inside itself or one of its descendants
+  '''
+}
+
+Table stored_object [headercolor: #059669] {
+  id bigint [pk, increment]
+  storage_key varchar(500) [not null, unique, note: 'path in MinIO / S3 / local disk']
+  checksum_sha256 char(64) [not null, unique, note: 'same bytes uploaded twice = stored once']
+  mime_type varchar(150) [not null, note: 'detected by the server, not trusted from the browser']
+  size_bytes bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  Note: 'Never changes after creation. Delete it only when no file_version and no draft uses it.'
+}
+
+Table file_version [headercolor: #059669] {
+  id bigint [pk, increment]
+  item_id bigint [not null]
+  stored_object_id bigint [not null]
+  version_number int [not null]
+  change_note varchar(500)
+  created_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (item_id, version_number) [unique]
+    stored_object_id
+  }
+
+  Note: 'Restoring an old version adds a new row; history is never rewritten.'
+}
+
+Table draft [headercolor: #059669] {
+  id bigint [pk, increment]
+  item_id bigint [not null]
+  started_by bigint [not null, note: 'who opened it first; every editor of the file works in it']
+  base_version_id bigint [note: 'version the draft started from; if it is no longer the current one, warn before publishing']
+  stored_object_id bigint [note: 'draft of an uploaded file']
+  content text [note: 'draft of a text document']
+  status draft_status [not null, default: 'OPEN']
+  published_version_id bigint [unique, note: 'file_version created by publishing']
+  lock_version int [not null, default: 0]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [note: 'last autosave']
+
+  indexes {
+    (item_id, status, updated_at) [note: 'open draft of this file']
+    (started_by, status, updated_at) [note: 'drafts I started']
+  }
+
+  Note: '''
+    One shared draft per file: every editor works in the same one.
+    Autosave updates this row; publishing turns it into the next file_version.
+    Live cursors are NOT stored: they go through WebSocket only.
+    By hand in Flyway:
+    - unique (item_id) where status = 'OPEN'
+    - check (stored_object_id is null or content is null)
+  '''
+}
+
+Table user_item_state [headercolor: #059669] {
+  user_id bigint [not null]
+  item_id bigint [not null]
+  starred_at timestamptz [note: '"Starred" page; null = not starred']
+  last_opened_at timestamptz [note: '"Recent" page']
+
+  indexes {
+    (user_id, item_id) [pk]
+    (user_id, starred_at)
+    (user_id, last_opened_at)
+    item_id
+  }
+}
+
+// ---------------------------------------------------------------- access
+
+Table item_permission [headercolor: #D97706] {
+  id bigint [pk, increment]
+  item_id bigint [not null]
+  user_id bigint [not null]
+  role access_role [not null]
+  granted_by bigint [not null]
+  expires_at timestamptz [note: 'null = no limit']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz
+
+  indexes {
+    (item_id, user_id) [unique]
+    (user_id, created_at) [note: '"Shared with me" page']
+  }
+
+  Note: '''
+    A permission on a folder applies to everything inside it: walk up parent_id
+    with a recursive query and keep the highest role.
+    The owner has no row here, item.owner_id is enough.
+  '''
+}
+
+Table invitation [headercolor: #D97706] {
+  id bigint [pk, increment]
+  item_id bigint [not null]
+  email varchar(255) [not null, note: 'always kept, stored in lowercase']
+  invitee_id bigint [note: 'null = no account yet; set when they sign up with this email']
+  role access_role [not null]
+  token_hash varchar(64) [not null, unique]
+  status invitation_status [not null, default: 'PENDING']
+  invited_by bigint [not null]
+  expires_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (item_id, email)
+    email
+    (invitee_id, status) [note: '"My invitations" page']
+  }
+
+  Note: '''
+    Everyone accepts first, even people who already have an account.
+    Accepted: create the item_permission row and set status = ACCEPTED, in one transaction.
+    By hand in Flyway:
+    - unique (item_id, email) where status = 'PENDING'
+  '''
+}
+
+Table share_link [headercolor: #D97706] {
+  id bigint [pk, increment]
+  item_id bigint [not null]
+  token_hash varchar(64) [not null, unique, note: 'the raw token is shown once, at creation']
+  role access_role [not null, default: 'VIEWER']
+  password_hash varchar(255) [note: 'optional password']
+  expires_at timestamptz
+  revoked_at timestamptz
+  created_by bigint [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    item_id
+  }
+}
+
+// ---------------------------------------------------------------- collaboration
+
+Table comment [headercolor: #7C3AED] {
+  id bigint [pk, increment]
+  item_id bigint [not null]
+  parent_id bigint [note: 'null = first comment of a thread']
+  author_id bigint [not null]
+  body text [not null]
+  resolved_at timestamptz
+  resolved_by bigint
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz
+
+  indexes {
+    (item_id, created_at, id)
+    parent_id
+  }
+}
+
+Table activity_event [headercolor: #7C3AED] {
+  id bigint [pk, increment]
+  actor_id bigint [note: 'null = system or anonymous visitor']
+  item_id bigint [note: 'null once the item is permanently deleted']
+  item_name varchar(255) [not null, note: 'name at that moment, survives the deletion']
+  type activity_type [not null]
+  details jsonb [note: 'e.g. {"from": "old.pdf", "to": "new.pdf"}']
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (item_id, id) [note: 'activity of a file, newest first']
+    (actor_id, id) [note: 'activity of a person']
+  }
+
+  Note: '''
+    Insert only, never updated by the application. This table grows the fastest:
+    paginate it by cursor (where id < :lastId order by id desc), not by page number.
+    Only show events on items the reader can access.
+  '''
+}
+
+Table notification [headercolor: #7C3AED] {
+  id bigint [pk, increment]
+  recipient_id bigint [not null]
+  activity_event_id bigint [not null]
+  invitation_id bigint [note: 'set for INVITATION_SENT: the Accept and Decline buttons use it']
+  read_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (recipient_id, activity_event_id) [unique]
+    (recipient_id, read_at, id)
+    activity_event_id
+    invitation_id
+  }
+}
+
+// ---------------------------------------------------------------- text extraction
+
+Table extraction_job [headercolor: #DC2626] {
+  id bigint [pk, increment]
+  stored_object_id bigint [not null, note: 'linked to the bytes: the same file is never OCRed twice for nothing']
+  requested_by bigint [note: 'null = started automatically after upload']
+  engine extraction_engine [not null]
+  language varchar(20) [note: 'OCR hint: fra, eng, ara']
+  status extraction_status [not null, default: 'PENDING']
+  attempts int [not null, default: 0]
+  page_count int
+  error_message text
+  started_at timestamptz
+  finished_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (status, created_at) [note: 'the worker takes the oldest PENDING job']
+    (stored_object_id, created_at)
+  }
+
+  Note: 'Runs in the background, so an upload never waits for the OCR.'
+}
+
+Table extracted_page [headercolor: #DC2626] {
+  id bigint [pk, increment]
+  extraction_job_id bigint [not null]
+  page_number int [not null, note: 'always 1 for an image']
+  content text [not null]
+  confidence decimal(5,2) [note: '0 to 100, OCR only']
+
+  indexes {
+    (extraction_job_id, page_number) [unique]
+  }
+
+  Note: 'By hand in Flyway: GIN index on to_tsvector(\'simple\', content) to search inside documents.'
+}
+
+// ---------------------------------------------------------------- relations
+
+Ref: refresh_token.user_id > users.id [delete: cascade]
+
+Ref: item.parent_id > item.id [delete: cascade]
+Ref: item.owner_id > users.id [delete: restrict]
+Ref: item.created_by > users.id [delete: restrict]
+Ref: item.trashed_by > users.id [delete: set null]
+// item <-> file_version is circular: add this one with ALTER TABLE, after both tables exist
+Ref: item.current_version_id > file_version.id [delete: set null]
+
+Ref: file_version.item_id > item.id [delete: cascade]
+Ref: file_version.stored_object_id > stored_object.id [delete: restrict]
+Ref: file_version.created_by > users.id [delete: restrict]
+
+Ref: draft.item_id > item.id [delete: cascade]
+Ref: draft.started_by > users.id [delete: restrict]
+Ref: draft.base_version_id > file_version.id [delete: set null]
+Ref: draft.published_version_id > file_version.id [delete: set null]
+Ref: draft.stored_object_id > stored_object.id [delete: restrict]
+
+Ref: user_item_state.user_id > users.id [delete: cascade]
+Ref: user_item_state.item_id > item.id [delete: cascade]
+
+Ref: item_permission.item_id > item.id [delete: cascade]
+Ref: item_permission.user_id > users.id [delete: cascade]
+Ref: item_permission.granted_by > users.id [delete: restrict]
+
+Ref: invitation.item_id > item.id [delete: cascade]
+Ref: invitation.invited_by > users.id [delete: cascade]
+Ref: invitation.invitee_id > users.id [delete: cascade]
+
+Ref: share_link.item_id > item.id [delete: cascade]
+Ref: share_link.created_by > users.id [delete: cascade]
+
+Ref: comment.item_id > item.id [delete: cascade]
+Ref: comment.parent_id > comment.id [delete: cascade]
+Ref: comment.author_id > users.id [delete: restrict]
+Ref: comment.resolved_by > users.id [delete: set null]
+
+Ref: activity_event.actor_id > users.id [delete: set null]
+Ref: activity_event.item_id > item.id [delete: set null]
+
+Ref: notification.recipient_id > users.id [delete: cascade]
+Ref: notification.activity_event_id > activity_event.id [delete: cascade]
+Ref: notification.invitation_id > invitation.id [delete: cascade]
+
+Ref: extraction_job.stored_object_id > stored_object.id [delete: cascade]
+Ref: extraction_job.requested_by > users.id [delete: set null]
+Ref: extracted_page.extraction_job_id > extraction_job.id [delete: cascade]
+
+// ---------------------------------------------------------------- groups
+
+TableGroup accounts {
+  users
+  refresh_token
+}
+
+TableGroup files {
+  item
+  stored_object
+  file_version
+  draft
+  user_item_state
+}
+
+TableGroup access {
+  item_permission
+  invitation
+  share_link
+}
+
+TableGroup collaboration {
+  comment
+  activity_event
+  notification
+}
+
+TableGroup text_extraction {
+  extraction_job
+  extracted_page
+}
