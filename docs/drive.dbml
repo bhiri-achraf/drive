@@ -101,11 +101,16 @@ Table refresh_token [headercolor: #2563EB] {
   token_hash varchar(64) [not null, unique, note: 'SHA-256, never the raw token']
   expires_at timestamptz [not null]
   revoked_at timestamptz
+  user_agent varchar(500) [note: 'browser, for the "My devices" page']
+  ip varchar(45)
   created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [note: 'changes at every refresh = last used']
 
   indexes {
     user_id
   }
+
+  Note: 'One row = one logged-in device. Refresh replaces token_hash, so the old token stops working.'
 }
 
 // ---------------------------------------------------------------- files and folders

@@ -47,9 +47,6 @@ public class ItemEntity extends BaseUpdatedAtEntity {
     @JoinColumn(name = "current_version_id")
     private FileVersionEntity currentVersion;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "item")
-    private ItemEntity item;
 
     @Version
     private int lockVersion;

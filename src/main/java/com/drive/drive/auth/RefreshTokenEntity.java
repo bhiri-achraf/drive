@@ -1,6 +1,6 @@
 package com.drive.drive.auth;
 
-import com.drive.drive.common.entity.BaseEntity;
+import com.drive.drive.common.entity.BaseUpdatedAtEntity;
 import com.drive.drive.user.UserEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -14,7 +14,7 @@ import java.time.Instant;
 @Getter
 @Setter
 @NoArgsConstructor
-public class RefreshTokenEntity extends BaseEntity {
+public class RefreshTokenEntity extends BaseUpdatedAtEntity {
 
     @ManyToOne(fetch = FetchType.LAZY,optional = false)
     @JoinColumn(name = "user_id")
@@ -28,5 +28,9 @@ public class RefreshTokenEntity extends BaseEntity {
 
 
     private Instant revokedAt;
+
+    private String userAgent;
+
+    private String ip;
 
 }
