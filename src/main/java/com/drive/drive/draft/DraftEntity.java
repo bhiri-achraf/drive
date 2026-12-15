@@ -42,6 +42,7 @@ public class DraftEntity extends BaseUpdatedAtEntity {
     private int lockVersion;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private DraftStatus status =  DraftStatus.OPEN;
 
 }
