@@ -35,4 +35,10 @@ public class ItemController {
     public ItemResponse update(@CurrentUserId Long userId,@PathVariable Long id, @Valid @RequestBody RenameRequest request) {
         return itemService.rename(userId, id, request);
     }
+    @PostMapping("/items/{id}/move")
+    public ItemResponse move(@CurrentUserId Long userId,
+                             @PathVariable Long id,
+                             @RequestBody MoveRequest request) {
+        return itemService.move(userId, id, request);
+    }
 }

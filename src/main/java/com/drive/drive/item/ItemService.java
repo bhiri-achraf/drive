@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 @Transactional(readOnly = true)
@@ -74,6 +75,38 @@ public class ItemService {
         item.setName(name);
         itemRepository.flush();
         return ItemResponse.from(itemRepository.save(item));
+    }
+    @Transactional
+    public ItemResponse move(Long userId, Long itemId, MoveRequest request) {
+        // 1. the item to move: a file or a folder, mine, not in the trash
+        ItemEntity item = getMyItemOrThrow(userId, itemId);
+
+        // 2. already there? nothing to do
+        Long currentParentId = item.getParent() == null ? null : item.getParent().getId();
+        if (Objects.equals(currentParentId, request.parentId())) {
+            return ItemResponse.from(item);
+        }
+
+        // 3. the destination: null = root, otherwise one of my folders
+        ItemEntity destination = null;
+        if (request.parentId() != null) {
+            destination = getMyFolderOrThrow(userId, request.parentId());
+
+            // 4. walk up from the destination: if we meet the item, it would end up inside itself
+            for (ItemEntity f = destination; f != null; f = f.getParent()) {
+                if (f.getId().equals(item.getId())) {
+                    throw new ConflictException("A folder can't be moved inside itself");
+                }
+            }
+        }
+
+        // 5. the name must be free in the new place
+        checkNameIsFree(userId, destination, item.getName());
+
+        // 6. move it: only the parent changes
+        item.setParent(destination);
+        itemRepository.flush();
+        return ItemResponse.from(item);
     }
     // trims the name, and refuses anything that could look like a path
     private String cleanName(String raw) {
