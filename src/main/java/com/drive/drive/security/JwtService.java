@@ -1,7 +1,7 @@
-package com.drive.drive.auth;
+package com.drive.drive.security;
 
+import com.drive.drive.common.config.AppProperties;
 import com.drive.drive.user.UserEntity;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -16,9 +16,9 @@ import java.time.Instant;
 public class JwtService {
     private final JwtEncoder jwtEncoder;
     private final Duration lifetime;
-    public JwtService(JwtEncoder jwtEncoder, @Value("${app.jwt.access-token-minutes}") long minutes) {
+    public JwtService(JwtEncoder jwtEncoder, AppProperties properties) {
         this.jwtEncoder = jwtEncoder;
-        this.lifetime = Duration.ofMinutes(minutes);
+        this.lifetime = properties.jwt().accessTokenMinutes();
     }
     public String createAccessToken(UserEntity user) {
         Instant now = Instant.now();

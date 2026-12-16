@@ -2,6 +2,7 @@ package com.drive.drive.auth;
 
 import com.drive.drive.common.exception.ConflictException;
 import com.drive.drive.common.exception.UnauthorizedException;
+import com.drive.drive.security.JwtService;
 import com.drive.drive.user.UserEntity;
 import com.drive.drive.user.UserRepository;
 import com.drive.drive.user.UserResponse;

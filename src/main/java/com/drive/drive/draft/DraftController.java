@@ -1,6 +1,6 @@
 package com.drive.drive.draft;
 
-import com.drive.drive.auth.CurrentUserId;
+import com.drive.drive.security.CurrentUserId;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

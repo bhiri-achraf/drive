@@ -1,7 +1,7 @@
 package com.drive.drive.item;
 
-import com.drive.drive.auth.CurrentUserId;
 import com.drive.drive.common.web.PageResponse;
+import com.drive.drive.security.CurrentUserId;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -44,7 +44,7 @@ public class ItemController {
 
     @PostMapping("/items/{id}/move")
     public ItemResponse move(@CurrentUserId Long userId, @PathVariable Long id,
-                             @RequestBody MoveRequest request) {
+                             @Valid @RequestBody MoveRequest request) {
         return itemService.move(userId, id, request);
     }
 }

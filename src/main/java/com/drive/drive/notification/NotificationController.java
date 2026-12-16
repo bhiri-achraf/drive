@@ -1,7 +1,7 @@
 package com.drive.drive.notification;
 
-import com.drive.drive.auth.CurrentUserId;
 import com.drive.drive.common.web.PageResponse;
+import com.drive.drive.security.CurrentUserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;

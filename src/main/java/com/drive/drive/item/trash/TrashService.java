@@ -1,4 +1,4 @@
-package com.drive.drive.item;
+package com.drive.drive.item.trash;
 
 import com.drive.drive.activity.ActivityEventEntity;
 import com.drive.drive.activity.ActivityService;
@@ -6,6 +6,10 @@ import com.drive.drive.activity.ActivityType;
 import com.drive.drive.common.exception.NotFoundException;
 import com.drive.drive.common.web.PageResponse;
 import com.drive.drive.common.web.Paging;
+import com.drive.drive.item.ItemEntity;
+import com.drive.drive.item.ItemRepository;
+import com.drive.drive.item.ItemResponse;
+import com.drive.drive.item.ItemService;
 import com.drive.drive.permission.Access;
 import com.drive.drive.permission.AccessService;
 import com.drive.drive.storage.StoredObjectService;

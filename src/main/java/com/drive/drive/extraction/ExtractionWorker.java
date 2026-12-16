@@ -3,7 +3,7 @@ package com.drive.drive.extraction;
 import com.drive.drive.storage.StorageService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.InputStream;
@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
  * 3. save the pages, SUCCEEDED / retry  (transaction)
  */
 @Slf4j
-@Component
+@Service
 public class ExtractionWorker {
 
     private static final int MAX_ATTEMPTS = 3;

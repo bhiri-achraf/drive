@@ -1,7 +1,7 @@
 package com.drive.drive.item;
 
+import com.drive.drive.file.FileVersionEntity;
 import com.drive.drive.storage.StoredObjectEntity;
-import com.drive.drive.version.FileVersionEntity;
 
 import java.time.Instant;
 

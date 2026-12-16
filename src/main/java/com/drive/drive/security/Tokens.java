@@ -1,4 +1,4 @@
-package com.drive.drive.common.security;
+package com.drive.drive.security;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

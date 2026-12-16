@@ -1,4 +1,4 @@
-package com.drive.drive.auth;
+package com.drive.drive.security;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 

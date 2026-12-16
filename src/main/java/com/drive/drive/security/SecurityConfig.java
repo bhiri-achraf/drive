@@ -1,4 +1,4 @@
-package com.drive.drive.auth;
+package com.drive.drive.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -33,6 +33,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll()
                         // share links: the link's own token is the key
                         .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
+                        // health check for Docker / a load balancer: only UP or DOWN, no details
+                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         // admin pages, for later
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         // everything else: any logged-in user. A forgotten URL is closed, not open

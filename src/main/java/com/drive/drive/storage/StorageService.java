@@ -1,6 +1,6 @@
 package com.drive.drive.storage;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.drive.drive.common.config.AppProperties;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -25,8 +25,8 @@ public class StorageService {
 
     private final Path root;
 
-    public StorageService(@Value("${app.storage.root}") String root) throws IOException {
-        this.root = Path.of(root).toAbsolutePath().normalize();
+    public StorageService(AppProperties properties) throws IOException {
+        this.root = Path.of(properties.storage().root()).toAbsolutePath().normalize();
         Files.createDirectories(this.root.resolve("tmp"));
     }
 

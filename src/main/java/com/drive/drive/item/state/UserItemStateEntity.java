@@ -1,5 +1,6 @@
-package com.drive.drive.item;
+package com.drive.drive.item.state;
 
+import com.drive.drive.item.ItemEntity;
 import com.drive.drive.user.UserEntity;
 import jakarta.persistence.*;
 import lombok.Getter;

@@ -1,8 +1,8 @@
 package com.drive.drive.invitation;
 
-import com.drive.drive.auth.CurrentUserId;
 import com.drive.drive.common.web.PageResponse;
 import com.drive.drive.item.ItemResponse;
+import com.drive.drive.security.CurrentUserId;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

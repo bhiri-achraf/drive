@@ -1,6 +1,6 @@
 package com.drive.drive.user;
 
-import com.drive.drive.auth.CurrentUserId;
+import com.drive.drive.security.CurrentUserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;

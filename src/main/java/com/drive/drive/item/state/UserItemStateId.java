@@ -1,4 +1,4 @@
-package com.drive.drive.item;
+package com.drive.drive.item.state;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import lombok.*;

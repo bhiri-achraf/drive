@@ -1,5 +1,6 @@
-package com.drive.drive.item;
+package com.drive.drive.item.state;
 
+import com.drive.drive.item.ItemEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

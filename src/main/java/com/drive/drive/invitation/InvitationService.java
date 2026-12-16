@@ -3,10 +3,10 @@ package com.drive.drive.invitation;
 import com.drive.drive.activity.ActivityEventEntity;
 import com.drive.drive.activity.ActivityService;
 import com.drive.drive.activity.ActivityType;
+import com.drive.drive.common.config.AppProperties;
 import com.drive.drive.common.exception.BadRequestException;
 import com.drive.drive.common.exception.ConflictException;
 import com.drive.drive.common.exception.NotFoundException;
-import com.drive.drive.common.security.Tokens;
 import com.drive.drive.common.web.PageResponse;
 import com.drive.drive.common.web.Paging;
 import com.drive.drive.item.ItemEntity;
@@ -15,10 +15,10 @@ import com.drive.drive.permission.Access;
 import com.drive.drive.permission.AccessService;
 import com.drive.drive.permission.ItemPermissionEntity;
 import com.drive.drive.permission.ItemPermissionRepository;
+import com.drive.drive.security.Tokens;
 import com.drive.drive.user.UserEntity;
 import com.drive.drive.user.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,13 +47,13 @@ public class InvitationService {
 
     public InvitationService(InvitationRepository invitationRepository, ItemPermissionRepository permissionRepository,
                              UserRepository userRepository, AccessService accessService,
-                             ActivityService activityService, @Value("${app.invitation-days}") long days) {
+                             ActivityService activityService, AppProperties properties) {
         this.invitationRepository = invitationRepository;
         this.permissionRepository = permissionRepository;
         this.userRepository = userRepository;
         this.accessService = accessService;
         this.activityService = activityService;
-        this.validity = Duration.ofDays(days);
+        this.validity = properties.invitationDays();
     }
 
     @Transactional

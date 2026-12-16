@@ -1,9 +1,9 @@
 package com.drive.drive.auth;
 
+import com.drive.drive.common.config.AppProperties;
 import com.drive.drive.common.exception.NotFoundException;
 import com.drive.drive.common.exception.UnauthorizedException;
 import com.drive.drive.user.UserEntity;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,9 +30,9 @@ public class RefreshTokenService {
     private final SecureRandom random = new SecureRandom();
 
     public RefreshTokenService(RefreshTokenRepository refreshTokenRepository,
-                               @Value("${app.refresh-token-days}") long days) {
+                               AppProperties properties) {
         this.refreshTokenRepository = refreshTokenRepository;
-        this.lifetime = Duration.ofDays(days);
+        this.lifetime = properties.refreshTokenDays();
     }
 
     // login: one row = one logged-in device

@@ -1,6 +1,6 @@
-package com.drive.drive.auth;
+package com.drive.drive.security;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.drive.drive.common.config.AppProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -15,7 +15,8 @@ import java.util.Base64;
 @Configuration
 public class JwtConfig {
     private final SecretKey key;
-    public JwtConfig(@Value("${app.jwt.secret}") String secret) {
+    public JwtConfig(AppProperties properties) {
+        String secret = properties.jwt().secret();
         this.key = new SecretKeySpec(Base64.getDecoder().decode(secret), "HmacSHA256");
     }
     @Bean

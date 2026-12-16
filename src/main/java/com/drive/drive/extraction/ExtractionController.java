@@ -1,6 +1,6 @@
 package com.drive.drive.extraction;
 
-import com.drive.drive.auth.CurrentUserId;
+import com.drive.drive.security.CurrentUserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;

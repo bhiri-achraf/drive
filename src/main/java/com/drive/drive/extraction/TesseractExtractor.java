@@ -1,7 +1,7 @@
 package com.drive.drive.extraction;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
+import com.drive.drive.common.config.AppProperties;
+import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -16,13 +16,13 @@ import java.util.concurrent.TimeUnit;
  * Images, read by the Tesseract OCR program (an external tool, installed separately:
  * https://github.com/tesseract-ocr/tesseract). If it isn't installed, the job fails with a clear message.
  */
-@Component
+@Service
 public class TesseractExtractor implements TextExtractor {
 
     private final String command;
 
-    public TesseractExtractor(@Value("${app.extraction.tesseract-command}") String command) {
-        this.command = command;
+    public TesseractExtractor(AppProperties properties) {
+        this.command = properties.extraction().tesseractCommand();
     }
 
     @Override

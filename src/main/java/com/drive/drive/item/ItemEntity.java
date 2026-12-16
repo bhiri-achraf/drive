@@ -1,8 +1,8 @@
 package com.drive.drive.item;
 
 import com.drive.drive.common.entity.BaseUpdatedAtEntity;
+import com.drive.drive.file.FileVersionEntity;
 import com.drive.drive.user.UserEntity;
-import com.drive.drive.version.FileVersionEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
