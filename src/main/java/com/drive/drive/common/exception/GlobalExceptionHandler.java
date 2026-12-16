@@ -51,5 +51,9 @@ public class GlobalExceptionHandler {
     public ProblemDetail forbidden(ForbiddenException e){
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,e.getMessage());
     }
+    @ExceptionHandler(BadRequestException.class)
+    public ProblemDetail badRequest(BadRequestException e){
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,e.getMessage());
+    }
 }
 

@@ -1,0 +1,38 @@
+package com.drive.drive.item;
+
+import com.drive.drive.auth.CurrentUserId;
+import com.drive.drive.common.web.PageResponse;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api")
+@RequiredArgsConstructor
+public class ItemController {
+
+    private final ItemService itemService;
+
+    @PostMapping("/folders")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ItemResponse createFolder(@CurrentUserId Long userId, @Valid @RequestBody FolderRequest request) {
+        return itemService.createFolder(userId, request);
+
+    }
+
+    @GetMapping("/items")
+    public PageResponse<ItemResponse> list(@CurrentUserId Long userId,
+                                           @RequestParam(required = false) Long parentId,
+                                           @RequestParam(defaultValue = "0") int page,
+                                           @RequestParam(defaultValue = "20") int size,
+                                           @RequestParam(required = false) String sort
+                                           ){
+        return itemService.list(userId, parentId, page, size, sort);
+    }
+
+    @PutMapping("/items/{id}")
+    public ItemResponse update(@CurrentUserId Long userId,@PathVariable Long id, @Valid @RequestBody RenameRequest request) {
+        return itemService.rename(userId, id, request);
+    }
+}
