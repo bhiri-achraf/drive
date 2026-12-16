@@ -51,6 +51,30 @@ public class GlobalExceptionHandler {
     public ProblemDetail forbidden(ForbiddenException e){
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,e.getMessage());
     }
+    @ExceptionHandler(PayloadTooLargeException.class)
+    public ProblemDetail tooLarge(PayloadTooLargeException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.PAYLOAD_TOO_LARGE, e.getMessage());
+    }
+
+    // the file is bigger than spring.servlet.multipart.max-file-size
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ProblemDetail uploadTooLarge(org.springframework.web.multipart.MaxUploadSizeExceededException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.PAYLOAD_TOO_LARGE, "The file is too large");
+    }
+
+    // a multipart request without its "file" part
+    @ExceptionHandler(org.springframework.web.multipart.support.MissingServletRequestPartException.class)
+    public ProblemDetail missingPart(org.springframework.web.multipart.support.MissingServletRequestPartException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Missing part: " + e.getRequestPartName());
+    }
+
+    // @Version: someone else saved the same row between our read and our write
+    @ExceptionHandler(org.springframework.orm.ObjectOptimisticLockingFailureException.class)
+    public ProblemDetail staleData(org.springframework.orm.ObjectOptimisticLockingFailureException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                "Someone else changed this at the same time. Reload and try again");
+    }
+
     @ExceptionHandler(BadRequestException.class)
     public ProblemDetail badRequest(BadRequestException e){
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,e.getMessage());

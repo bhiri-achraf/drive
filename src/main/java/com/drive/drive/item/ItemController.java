@@ -18,26 +18,32 @@ public class ItemController {
     @ResponseStatus(HttpStatus.CREATED)
     public ItemResponse createFolder(@CurrentUserId Long userId, @Valid @RequestBody FolderRequest request) {
         return itemService.createFolder(userId, request);
-
     }
 
+    // no parentId = the root of my drive
     @GetMapping("/items")
     public PageResponse<ItemResponse> list(@CurrentUserId Long userId,
                                            @RequestParam(required = false) Long parentId,
                                            @RequestParam(defaultValue = "0") int page,
                                            @RequestParam(defaultValue = "20") int size,
-                                           @RequestParam(required = false) String sort
-                                           ){
+                                           @RequestParam(required = false) String sort) {
         return itemService.list(userId, parentId, page, size, sort);
     }
 
-    @PutMapping("/items/{id}")
-    public ItemResponse update(@CurrentUserId Long userId,@PathVariable Long id, @Valid @RequestBody RenameRequest request) {
+    @GetMapping("/items/{id}")
+    public ItemDetailResponse findById(@CurrentUserId Long userId, @PathVariable Long id) {
+        return itemService.findById(userId, id);
+    }
+
+    // PATCH: we change one part of the item, its name
+    @PatchMapping("/items/{id}")
+    public ItemResponse rename(@CurrentUserId Long userId, @PathVariable Long id,
+                               @Valid @RequestBody RenameRequest request) {
         return itemService.rename(userId, id, request);
     }
+
     @PostMapping("/items/{id}/move")
-    public ItemResponse move(@CurrentUserId Long userId,
-                             @PathVariable Long id,
+    public ItemResponse move(@CurrentUserId Long userId, @PathVariable Long id,
                              @RequestBody MoveRequest request) {
         return itemService.move(userId, id, request);
     }

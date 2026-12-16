@@ -2,6 +2,7 @@ package com.drive.drive.auth;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -30,6 +31,8 @@ public class SecurityConfig {
                         // everyone
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
+                        // share links: the link's own token is the key
+                        .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
                         // admin pages, for later
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         // everything else: any logged-in user. A forgotten URL is closed, not open

@@ -38,7 +38,8 @@ public class UserEntity extends BaseUpdatedAtEntity {
     @Column(nullable = false)
     private  long storageQuotaBytes = 5368709120L;
 
-    @Column(nullable = false,updatable = false)
+    // changed by UserRepository.addUsedBytes, in one atomic SQL update
+    @Column(nullable = false)
     private  long storageUsedBytes = 0L;
 
 }
