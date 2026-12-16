@@ -24,8 +24,19 @@ public record AppProperties(
         @NotNull @DurationUnit(ChronoUnit.DAYS) Duration refreshTokenDays,
         @NotNull @DurationUnit(ChronoUnit.DAYS) Duration invitationDays,
         @Valid @NotNull Storage storage,
-        @Valid @NotNull Extraction extraction
+        @Valid @NotNull Extraction extraction,
+        // false on the public demo server: nobody can create an account there
+        boolean registrationOpen,
+        @Valid @NotNull Demo demo
 ) {
+
+    public record Demo(
+            // creates the read-only demo account (demo@demo.com) and fills its drive from seedDir
+            boolean enabled,
+            // a folder on disk: its sub-folders become drive folders, its files are uploaded
+            @NotBlank String seedDir
+    ) {
+    }
 
     public record Jwt(
             // base64 of at least 32 bytes (HS256), comes from JWT_SECRET in .env

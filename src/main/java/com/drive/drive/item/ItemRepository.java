@@ -7,11 +7,17 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
+import java.util.Optional;
 
 // findById, save, getReferenceById... already come from JpaRepository
 public interface ItemRepository extends JpaRepository<ItemEntity, Long> {
 
     // ---- names: is it free? (case ignored, trash excluded) ----
+
+    // the item with this name in a folder, or at the root of My Drive (used by the demo seeder)
+    Optional<ItemEntity> findByParentIdAndNameIgnoreCaseAndTrashedAtIsNull(Long parentId, String name);
+
+    Optional<ItemEntity> findByOwnerIdAndParentIsNullAndNameIgnoreCaseAndTrashedAtIsNull(Long ownerId, String name);
 
     // same name inside a folder?
     boolean existsByParentIdAndNameIgnoreCaseAndTrashedAtIsNull(Long parentId, String name);

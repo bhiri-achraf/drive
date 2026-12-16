@@ -1,6 +1,8 @@
 package com.drive.drive.auth;
 
+import com.drive.drive.common.config.AppProperties;
 import com.drive.drive.common.exception.ConflictException;
+import com.drive.drive.common.exception.ForbiddenException;
 import com.drive.drive.common.exception.UnauthorizedException;
 import com.drive.drive.security.JwtService;
 import com.drive.drive.user.UserEntity;
@@ -20,19 +22,26 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
+    // false on the public demo server (app.registration-open)
+    private final boolean registrationOpen;
     private final String fakeHash;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                       JwtService jwtService, RefreshTokenService refreshTokenService) {
+                       JwtService jwtService, RefreshTokenService refreshTokenService,
+                       AppProperties properties) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
         this.fakeHash = passwordEncoder.encode("nobody has this password");
+        this.registrationOpen = properties.registrationOpen();
     }
 
     @Transactional
     public UserResponse register(RegisterRequest request) {
+        if (!registrationOpen) {
+            throw new ForbiddenException("Registration is closed");
+        }
         String email = request.email().toLowerCase(Locale.ROOT);
         if (userRepository.existsByEmail(email)) {
             throw new ConflictException("Email already exists");

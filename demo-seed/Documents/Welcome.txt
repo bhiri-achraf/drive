@@ -1,0 +1,12 @@
+Welcome to the Drive demo!
+
+You are signed in with a read-only demo account. You can:
+- browse the folders,
+- preview pictures and documents,
+- download files and look at their versions and activity,
+- search by name, or by the text inside PDFs and pictures.
+
+Uploads, renames, sharing and deletes are turned off for this account.
+
+The source code is on GitHub: https://github.com/bhiri-achraf/drive (backend, Spring Boot)
+and https://github.com/bhiri-achraf/drive-front (frontend, Angular).
