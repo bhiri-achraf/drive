@@ -43,6 +43,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         // everything else: any logged-in user. A forgotten URL is closed, not open.
                         // The VIEWER (public demo account) only reads: no upload, rename, share or delete
+                        // all visitors share the demo account: its sessions are the IPs of other people
+                        .requestMatchers("/api/me/sessions/**").access(loggedInButNotViewer())
                         .requestMatchers(HttpMethod.GET, "/**").authenticated()
                         .anyRequest().access(loggedInButNotViewer()))
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
