@@ -28,6 +28,13 @@ Java 21, Spring Boot 4.2, Spring Security, Spring Data JPA, PostgreSQL 17, Flywa
 - **Reading text runs in the background.** A scheduled job takes the waiting files one by one. `FOR UPDATE SKIP LOCKED` stops two workers from taking the same file.
 - **A folder is deleted with everything inside it.** A recursive SQL query finds all the files under it.
 
+## What I learned
+
+- **Protecting the API with roles:** the account's role (admin, user or read-only viewer) is checked in `SecurityConfig`, before the request reaches a controller.
+- **A role for each file:** the same person can be an editor on one folder and only a viewer on another, so the app also checks their role on the file itself.
+- **More about security:** any address I forget to list is closed, not open: it needs a login.
+- **Special queries:** I write SQL by hand with `@Query` when a method name is not enough, for example to search the text inside files or to find everything under a folder.
+
 ## Run it on your computer
 
 You need Java 21 and Docker. To read text inside images, you also need [Tesseract](https://github.com/tesseract-ocr/tesseract); everything else works without it.
